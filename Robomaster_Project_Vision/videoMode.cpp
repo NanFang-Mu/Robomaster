@@ -19,12 +19,13 @@ int main(int argc, char **argv)
     SetConsoleOutputCP(65001);
     #endif
 
-    // 文件夹检测与管理
-    folder_management();
-
     // 命令行参数设置
     std::string read_path;
-    video_command_set(argc, argv, read_path);
+    std::string mode = "0"; // 0 默认为默认模式
+    video_command_set(argc, argv, read_path, mode);
+
+    // 文件夹检测与管理
+    folder_management(mode);    
 
     // 视频读取为对象
     cv::VideoCapture cap(read_path);
@@ -35,13 +36,13 @@ int main(int argc, char **argv)
     }
     
     // 对视频对象进行配置获取，标注和保存
-    video_mark(cap, 0);
+    video_mark(cap, mode);
 
     // 资源释放
     cap.release();    
     cv::destroyAllWindows();
 
     // 处理结束
-    std::cout << "视频处理完毕，结果已保存至./output/result_video.avi" << std::endl;
+    std::cout << "视频处理完毕，结果已保存至 " + read_path << std::endl;
     return 0;
 }

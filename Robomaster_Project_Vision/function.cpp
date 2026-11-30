@@ -18,7 +18,7 @@ double time_s = -1;
 std::vector<Armor> armor_listTemp;
 
 // 图片标注，可调整参数为1选Debug模式（增加重投影标注）
-void imageMark(cv::Mat &image, const int mode)
+void imageMark(cv::Mat &image, const std::string mode)
 {
     // 全局变量赋值
     if (image.empty())
@@ -138,8 +138,8 @@ void imageMark(cv::Mat &image, const int mode)
                     }
                 }
 
-                // 可调整参数为1选Debug模式（增加重投影标注和可疑ROI裁剪记录）
-                if (mode == 1)
+                // 可调整参数为1选重投影分析模式（增加重投影标注和可疑ROI裁剪记录）
+                if (mode == "1")
                 {
                     // 重投影标注
                     for (int k = 0; k < armor.reprojection_points.size(); k++)
@@ -152,6 +152,7 @@ void imageMark(cv::Mat &image, const int mode)
                     // 在重投影的中心绘制准心
                     cv::drawMarker(image, armor.reprojection_center, cv::Scalar(139, 0, 139), cv::MARKER_CROSS, 10, 2);   
                     
+                    // 可疑 ROI 裁剪
                     if (armor.is_suspicious == true)
                     {   
                         // 准备裁剪的图片
@@ -186,6 +187,34 @@ void imageMark(cv::Mat &image, const int mode)
                             return;
                         }
                     }
+                }
+
+                // 可选参数为 2 时为距离分析模式
+                if (mode == "2")
+                {    
+                    // 声明需要的参数配置
+                    matrix_config camara_parameter;
+                    armor_config armor_parameter;                    
+
+                    // 数据分析与保存
+                    // 装甲板宽度不用写死的数据, 而是用装甲板的四角点实时计算得到
+                    armor_parameter.armor_image_width = std::abs((armor.vertices[0].x + armor.vertices[3].x) / 2 - (armor.vertices[1].x + armor.vertices[2].x) / 2);                
+                    armor.Z_rough = camara_parameter.fx * armor_parameter.armor_object_width / armor_parameter.armor_image_width;
+
+                    // DEBUG 将实时计算的装甲板宽度写入对象记录中
+                    armor.armor_image_width = armor_parameter.armor_image_width;
+                    
+                    // 重投影标注
+                    for (int k = 0; k < armor.reprojection_points.size(); k++)
+                    {
+                        // 四角点连线
+                        cv::line(image, armor.reprojection_points[k], armor.reprojection_points[(k + 1) % 4], cv::Scalar(253, 86, 224), 2);
+                        // 绘制重投影的四角点
+                        cv::circle(image, armor.reprojection_points[k], 4, cv::Scalar(139, 0, 139), -1);
+                    }
+                    // 在重投影的中心绘制准心
+                    cv::drawMarker(image, armor.reprojection_center, cv::Scalar(139, 0, 139), cv::MARKER_CROSS, 10, 2);   
+
                 }
             }
         }

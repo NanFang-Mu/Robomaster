@@ -9,6 +9,9 @@ build/
 # 忽略 VS Code 的配置文件
 .vscode/
 
+# 忽略临时工作文件
+WORKOTHERS/
+
 # 选择性忽略大数据文件
 *.avi
 *.png

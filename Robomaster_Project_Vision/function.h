@@ -41,6 +41,12 @@ struct Armor
     double rz_rad = -1; // 旋转向量 z 分量
     double reprojection_error_px = -1; // 重投影偏移值，单位像素px
     bool is_suspicious = false; // 是否可疑（重投影偏差是否超过了阈值）
+
+    // 可选是否写入 csv 的数据
+    double Z_rough = -1; // 粗略深度，单位米m
+
+    // DEBUG 测试用数据
+    double armor_image_width = 73; // 可实时计算并修改的装甲板宽度, 单位 px
 };
 
 // 全局临时变量声明
@@ -55,8 +61,8 @@ extern std::vector<Armor> armor_listTemp; // 临时装甲板数组数据，用�
 bool armor_idComp(const Armor& armor1, const Armor& armor2);
 
 // 核心功能函数声明
-// 图片标注（单帧接口函数），可调整参数为1选Debug模式（增加重投影标注）
-void imageMark(cv::Mat& image, const int mode);
+// 图片标注（单帧接口函数），可调整参数
+void imageMark(cv::Mat& image, const std::string mode);
 
 // 从图片中检测装甲板
 std::vector<Armor> detectArmor(cv::Mat& target_mask);                             

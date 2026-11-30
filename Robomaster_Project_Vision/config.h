@@ -24,8 +24,8 @@ struct armor_config
 {
     const double armor_object_width = 0.135; // 装甲板实体宽度 0.135m
     const double armor_object_height = 0.056; // 装甲板实体高度 0.056m
-    const double armor_image_width = 73; // 装甲板像宽度 73px
-    const double armor_image_height = 78; // 装甲板像高度 78px    
+    double armor_image_width = 73; // 装甲板像宽度 73px，1280*1024图片，不写死
+    const double armor_image_height = 78; // 装甲板像高度 78px，1280*1024图片   
     const double armor_removeDuplicates_tv = 30; // 装甲板去重阈值 30px
     const double armor_reprojection_error_tv_px = 1.0; // 重投影与原始点的误差可疑阈值 1.0px
 
@@ -42,6 +42,9 @@ struct armor_config
 // 相关的矩阵参数配置
 struct matrix_config
 {
+    // 相机内参值
+    const double fx = 1769.321404;
+
     // 相机内参矩阵
     cv::Mat K = (cv::Mat_<double>(3, 3) << 
                  1769.321404, 0, 762.985097,

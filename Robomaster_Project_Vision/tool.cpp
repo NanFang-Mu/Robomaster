@@ -8,7 +8,7 @@
 #include "function.h"
 
 // 文件夹检测与管理
-void folder_management()
+void folder_management(const std::string mode)
 {
     // 检测文件夹./image和./videos和./output是否存在，不存在则创建
     if (!std::filesystem::exists("./videos"))
@@ -40,50 +40,173 @@ void folder_management()
         std::cout << "创建文件夹./output/armor_suspicious" << std::endl;
     }
 
-    // 在./output/下面检测frame_data.csv是否存在，不存在则创建
+    // 在./output/下面检测frame_data.csv是否存在，不存在则创建，注意表头随模式进行改变
     if (!std::filesystem::exists("./output/frame_data.csv"))
     {        
         std::ofstream file("./output/frame_data.csv");
-        file << "frame_id,time_s,detect_valid,candidate_id,pnp_valid,tx_m,ty_m,tz_m,distance_m,rx_rad,ry_rad,rz_rad,reprojection_error_px,is_suspicious\n";
+
+        if (mode == "0" || mode == "1") // 默认、重投影模式的表头
+        {
+            file << "frame_id,time_s,detect_valid,candidate_id,pnp_valid,tx_m,ty_m,tz_m,distance_m,rx_rad,ry_rad,rz_rad,reprojection_error_px,is_suspicious\n";
+        }
+        else // 距离分析模式的表头
+        {                                                                                                                                                           // DEBUG 记录临时装甲板成像宽度
+            file << "frame_id,time_s,detect_valid,candidate_id,pnp_valid,tx_m,ty_m,tz_m,Z_rough,distance_m,rx_rad,ry_rad,rz_rad,reprojection_error_px,is_suspicious,armor_image_width\n";
+        }
+        
         file.close();
         std::cout << "创建文件./output/frame_data.csv" << std::endl;
     }        
 }
 
 // 视频模式下命令行参数设置
-void video_command_set(int argc, char **argv, std::string& read_path)
+void video_command_set(int argc, char **argv, std::string& read_path, std::string& mode)
 {
     // 设置命令行参数路径
-    if (argc == 1)
+    if (argc == 1) // 只有输入程序名，使用默认模式、默认路径
     {
-        std::cout << "使用默认路径读取视频文件 ./videos/outpost_video.avi" << std::endl;
+        std::cout << "使用默认模式、默认路径读取视频文件 ./videos/outpost_video.avi" << std::endl;
         read_path = "./videos/outpost_video.avi";
     }
-    else
-    {
-        std::cout << "使用自定义路径读取视频文件 "  << *argv << std::endl;
-        read_path = argv[1];    
+    else // 有第二及以上参数
+    { 
+        if (argc == 2) // 只有第二参数，判断是模式参数还是路径参数
+        {   
+            mode = argv[1]; // 第二参数为模式参数赋值
+            if (mode != "0" && mode != "1" && mode != "2") // 非有效的模式参数，则视为路径参数，并使用默认模式
+            {
+                std::cout << "未设置模式参数或无效的模式参数，将视第二名命令行参数为自定义路径，以默认模式进行处理" << std::endl;
+                std::cout << "使用自定义路径读取视频文件 " << argv[1] << std::endl;
+                read_path = argv[1];
+            }
+            else // 模式参数有效（0，1，2），对输入的模式参数保留并作分支判断
+            {
+                if (mode == "0")
+                {
+                    std::cout << "使用默认模式进行处理" << std::endl;
+                }
+                if (mode == "1")
+                {
+                    std::cout << "使用重投影分析模式进行处理" << std::endl;
+                }
+                if (mode == "2")
+                {
+                    std::cout << "使用距离分析模式进行处理" << std::endl;
+                }
+
+                // 没有路径参数，用默认路径
+                std::cout << "未设置路径参数，使用默认路径读取视频文件 ./videos/outpost_video.avi" << std::endl;
+                read_path = "./videos/outpost_video.avi";
+            }
+        }
+        else // 有第三参数及以上，视第二参数为模式参数，第三参数为路径参数，其余忽略
+        {
+            mode = argv[1]; // 第二参数为模式参数赋值
+            if (mode != "0" && mode != "1" && mode != "2") // 模式参数无效，以默认模式参数0处理
+            {
+                std::cout << "无效的模式参数，以默认模式进行处理" << std::endl;
+                mode = "0"; // 覆盖输入的无效模式参数，回退至默认值
+                std::cout << "使用自定义路径读取视频文件 " << argv[2] << std::endl;
+                read_path = argv[2];
+            }
+            else // 模式参数有效（0，1，2），对输入的模式参数保留并作分支判断
+            {
+                if (mode == "0")
+                {
+                    std::cout << "使用默认模式进行处理" << std::endl;
+                }
+                if (mode == "1")
+                {
+                    std::cout << "使用重投影分析模式进行处理" << std::endl;
+                }
+                if (mode == "2")
+                {
+                    std::cout << "使用距离分析模式进行处理" << std::endl;
+                }
+
+                // 视第三参数为路径参数
+                std::cout << "使用自定义路径读取视频文件 " << argv[2] << std::endl;
+                read_path = argv[2];
+            }
+        }
     }
 }
 
 // 图片模式下命令行参数设置
-void image_command_set(int argc, char **argv, std::string& read_path)
+void image_command_set(int argc, char **argv, std::string& read_path, std::string &mode)
 {
     // 设置命令行参数路径
-    if (argc == 1)
+    if (argc == 1) // 只有输入程序名，使用默认模式、默认路径
     {
-        std::cout << "使用默认路径读取图片文件 ./images/outpost_frame.png" << std::endl;
+        std::cout << "使用默认模式、默认路径读取图片文件 ./images/outpost_frame.png" << std::endl;
         read_path = "./images/outpost_frame.png";
     }
-    else
-    {
-        std::cout << "使用自定义路径读取图片文件 "  << *argv << std::endl;
-        read_path = argv[1];    
+    else // 有第二及以上参数
+    { 
+        if (argc == 2) // 只有第二参数，判断是模式参数还是路径参数
+        {   
+            mode = argv[1]; // 第二参数为模式参数赋值
+            if (mode != "0" && mode != "1" && mode != "2") // 非有效的模式参数，则视为路径参数，并使用默认模式
+            {
+                std::cout << "未设置模式参数或无效的模式参数，将视第二名命令行参数为自定义路径，以默认模式进行处理" << std::endl;
+                std::cout << "使用自定义路径读取图片文件 " << argv[1] << std::endl;
+                read_path = argv[1];
+            }
+            else // 模式参数有效（0，1，2），对输入的模式参数保留并作分支判断
+            {
+                if (mode == "0")
+                {
+                    std::cout << "使用默认模式进行处理" << std::endl;
+                }
+                if (mode == "1")
+                {
+                    std::cout << "使用重投影分析模式进行处理" << std::endl;
+                }
+                if (mode == "2")
+                {
+                    std::cout << "使用距离分析模式进行处理" << std::endl;
+                }
+
+                // 没有路径参数，用默认路径
+                std::cout << "未设置路径参数，默认路径读取图片文件 ./images/outpost_frame.png" << std::endl;
+                read_path = "./images/outpost_frame.png";                
+            }
+        }
+        else // 有第三参数及以上，视第二参数为模式参数，第三参数为路径参数，其余忽略
+        {
+            mode = argv[1]; // 第二参数为模式参数赋值
+            if (mode != "0" && mode != "1" && mode != "2") // 模式参数无效，以默认模式参数0处理
+            {
+                std::cout << "无效的模式参数，以默认模式进行处理" << std::endl;
+                mode = "0"; // 覆盖输入的无效模式参数，回退至默认值
+                std::cout << "使用自定义路径读取图片文件 " << argv[2] << std::endl;
+                read_path = argv[2];
+            }
+            else // 模式参数有效（0，1，2），对输入的模式参数保留并作分支判断
+            {
+                if (mode == "0")
+                {
+                    std::cout << "使用默认模式进行处理" << std::endl;
+                }
+                if (mode == "1")
+                {
+                    std::cout << "使用重投影分析模式进行处理" << std::endl;
+                }
+                if (mode == "2")
+                {
+                    std::cout << "使用距离分析模式进行处理" << std::endl;
+                }
+
+                // 视第三参数为路径参数
+                std::cout << "使用自定义路径读取图片文件 " << argv[2] << std::endl;
+                read_path = argv[2];
+            }
+        }
     }
 }
 
 // 视频标注
-void video_mark(cv::VideoCapture& cap, const int mode)
+void video_mark(cv::VideoCapture& cap, const std::string mode)
 {   
     // 获取视频文件的配置    
     double fps;
@@ -126,7 +249,8 @@ void video_mark(cv::VideoCapture& cap, const int mode)
               << "宽度：" << width << " px" << std::endl
               << "高度：" << height << " px" << std::endl
               << "帧率：" << fps << " fps" << std::endl
-              << "总帧数：" << total_frames << std::endl;              
+              << "总帧数：" << total_frames << std::endl
+              << "正在处理视频..." << std::endl;              
 
     // 帧号分配和变量声明
     cv::Mat frame;
@@ -192,12 +316,14 @@ void video_mark(cv::VideoCapture& cap, const int mode)
             {
                 // 有候选装甲板时
                 for (const Armor &armor : ::armor_listTemp)
-                {                   
-                    file << armor.frame_id << ","
-                         << armor.time_s << ","
-                         << armor.is_valid << ","               
-                         << armor.armor_id << ","
-                         << armor.is_solvePnP << ",";                         
+                {          
+                    if (mode == "0" || mode == "1") // 模式为默认或重投影分析时
+                    {
+                        file << armor.frame_id << "," // 必须写入的数据
+                             << armor.time_s << ","
+                             << armor.is_valid << ","
+                             << armor.armor_id << ","
+                             << armor.is_solvePnP << ",";
                         if (armor.is_solvePnP) // 位姿解算成功时，写入位姿数据
                         {
                             file << armor.tx_m << ","
@@ -209,11 +335,38 @@ void video_mark(cv::VideoCapture& cap, const int mode)
                                  << armor.rz_rad << ","
                                  << armor.reprojection_error_px << ","
                                  << armor.is_suspicious << "\n";
-                        }                                             
+                        }
                         else // 位姿解算失败时，位姿数据留空
                         {
                             file << ",,,,,,,,\n";
-                        }                         
+                        }
+                    }
+                    else // 模式为距离分析时
+                    {
+                        file << armor.frame_id << "," // 必须写入的数据
+                             << armor.time_s << ","
+                             << armor.is_valid << ","
+                             << armor.armor_id << ","
+                             << armor.is_solvePnP << ",";
+                        if (armor.is_solvePnP) // 位姿解算成功时，写入位姿数据
+                        {
+                            file << armor.tx_m << ","
+                                 << armor.ty_m << ","
+                                 << armor.tz_m << ","
+                                 << armor.Z_rough << "," // 注意，距离分析模式下新增的参数
+                                 << armor.distance_m << ","
+                                 << armor.rx_rad << ","
+                                 << armor.ry_rad << ","
+                                 << armor.rz_rad << ","
+                                 << armor.reprojection_error_px << ","
+                                 << armor.is_suspicious << ","
+                                 << armor.armor_image_width << "\n"; // DEBUG 写入装甲板成像宽度
+                        }
+                        else // 位姿解算失败时，位姿数据留空
+                        {
+                            file << ",,,,,,,,,,\n"; // 距离分析模式下多一个留空 // DEBUG 再多一个留空
+                        }
+                    }
                 }
             }
             file.close();

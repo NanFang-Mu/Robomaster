@@ -21,7 +21,10 @@ struct Armor
 {       
     bool colorFlag; // 颜色标志，true表示红色，false表示蓝色    
     cv::Point2f center; // 中心点，单精度px
-    std::vector<cv::Point2f> vertices = std::vector<cv::Point2f>(4); // 四角点集合，单精度px
+
+    // 顺序为opencv坐标系（x轴向右，y轴向下，原点左上角）下的 [0]左上，[1]右上，[2]右下，[3]左下
+    std::vector<cv::Point2f> vertices = std::vector<cv::Point2f>(4); // 四角点集合，单精度px，
+
     cv::Point2d reprojection_center; // 重投影中心点，双精度px
     std::vector<cv::Point2d> reprojection_points; // 重投影得到的角点，双精度px
     cv::Mat rmat_World2Camara; // 将装甲板从世界坐标系变换到相机坐标系的旋转矩阵
@@ -43,10 +46,7 @@ struct Armor
     bool is_suspicious = false; // 是否可疑（重投影偏差是否超过了阈值）
 
     // 可选是否写入 csv 的数据
-    double Z_rough = -1; // 粗略深度，单位米m
-
-    // DEBUG 测试用数据
-    double armor_image_width = 73; // 可实时计算并修改的装甲板宽度, 单位 px
+    double Z_rough = -1; // 粗略深度，单位米m, 距离分析模式时需要写入, 默认值 -1 作为统计分析时的过滤依据
 };
 
 // 全局临时变量声明
@@ -67,5 +67,5 @@ void imageMark(cv::Mat& image, const std::string mode);
 // 从图片中检测装甲板
 std::vector<Armor> detectArmor(cv::Mat& target_mask);                             
 
-// 位姿解算处理（依赖于全局装甲板变量来写入数据）
+// 位姿解算与可疑分析（依赖于全局装甲板变量来写入数据）
 void pose_resolve(Armor& armor);

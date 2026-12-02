@@ -19,6 +19,6 @@ void image_command_set(int argc,
                        std::string &read_path,
                        std::string &mode);
 
-// 视频标注，可调整模式参数
+// 视频标注与数据写入 csv ，可调整模式参数
 void video_mark(cv::VideoCapture& cap,
                 const std::string mode);

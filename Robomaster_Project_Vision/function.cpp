@@ -17,7 +17,7 @@ int frame_id = -1;
 double time_s = -1;
 std::vector<Armor> armor_listTemp;
 
-// 图片标注，可调整参数为1选Debug模式（增加重投影标注）
+// 图片标注
 void imageMark(cv::Mat &image, const std::string mode)
 {
     // 全局变量赋值
@@ -60,18 +60,7 @@ void imageMark(cv::Mat &image, const std::string mode)
     else
     {
         for (Armor &armor : ::armor_listTemp)
-        {
-            // 计算是否可疑
-            if (armor.reprojection_error_px > 1.0)
-            {
-                // 可疑标记
-                armor.is_suspicious = true;
-            }
-            else
-            {
-                armor.is_suspicious = false;
-            }
-
+        {           
             // 绘制装甲板的四角点连线
             for (int k = 0; k < armor.vertices.size(); k++)
             {
@@ -88,7 +77,7 @@ void imageMark(cv::Mat &image, const std::string mode)
             // 在装甲板的中心绘制准心
             cv::drawMarker(image, armor.center, cv::Scalar(0, 255, 255), cv::MARKER_CROSS, 10, 2);
 
-            // 位姿解算
+            // 位姿解算与可疑分析                         
             pose_resolve(armor);
 
             // 解算位姿成功时
@@ -126,7 +115,7 @@ void imageMark(cv::Mat &image, const std::string mode)
                 // 绘制 黄色正常 或 紫粉色可疑 或 红色未检测 等文字
                 if (armor.is_valid)
                 {
-                    if (armor.is_solvePnP)
+                    if (armor.is_solvePnP && armor.is_suspicious != true)
                     {
                         cv::putText(image, text1 + " " + text2 + " " + text3,
                                     armor.vertices[0] + cv::Point2f(0, -20), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 255, 255), 1);
@@ -134,8 +123,13 @@ void imageMark(cv::Mat &image, const std::string mode)
                     else
                     {
                         cv::putText(image, text1 + " " + text2 + " " + text3, 
-                                    armor.vertices[0] + cv::Point2f(0, -20), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 0, 255), 1);
+                                    armor.vertices[0] + cv::Point2f(0, -20), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(253, 86, 224), 1);
                     }
+                }
+                else
+                {
+                    cv::putText(image, text1 + " " + text2 + " " + text3, 
+                                    armor.vertices[0] + cv::Point2f(0, -20), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 0, 255), 1);
                 }
 
                 // 可调整参数为1选重投影分析模式（增加重投影标注和可疑ROI裁剪记录）
@@ -189,20 +183,12 @@ void imageMark(cv::Mat &image, const std::string mode)
                     }
                 }
 
-                // 可选参数为 2 时为距离分析模式
+                // 可选参数为 2 时为正对装甲板距离分析模式
                 if (mode == "2")
                 {    
                     // 声明需要的参数配置
                     matrix_config camara_parameter;
-                    armor_config armor_parameter;                    
-
-                    // 数据分析与保存
-                    // 装甲板宽度不用写死的数据, 而是用装甲板的四角点实时计算得到
-                    armor_parameter.armor_image_width = std::abs((armor.vertices[0].x + armor.vertices[3].x) / 2 - (armor.vertices[1].x + armor.vertices[2].x) / 2);                
-                    armor.Z_rough = camara_parameter.fx * armor_parameter.armor_object_width / armor_parameter.armor_image_width;
-
-                    // DEBUG 将实时计算的装甲板宽度写入对象记录中
-                    armor.armor_image_width = armor_parameter.armor_image_width;
+                    armor_config armor_parameter;                                                                                                          
                     
                     // 重投影标注
                     for (int k = 0; k < armor.reprojection_points.size(); k++)
@@ -456,7 +442,7 @@ bool armor_idComp(const Armor& armor1, const Armor& armor2)
     return false;    
 }
 
-// 位姿解算处理，注意位姿解算一定要确定所有数据都是double
+// 位姿解算处理，可疑分析
 void pose_resolve(Armor &armor)
 {
     // 声明装甲板的相关参数配置
@@ -474,9 +460,12 @@ void pose_resolve(Armor &armor)
     }
 
     // 返回值状态确认是否成功求解rvec和tvec
-    const bool is_solvePnP = cv::solvePnP(armor_parameter.armor_object_vertices, armor_image_vertices2d,
+    bool is_solvePnP = cv::solvePnP(armor_parameter.armor_object_vertices, armor_image_vertices2d,
                                           matrix_parameter.K, matrix_parameter.D,
                                           rvec, tvec);
+    
+    // 验证 tz 是否为正
+    is_solvePnP = tvec[2] > 0 ? true : false;
 
     // 如果位姿解算成功
     if (is_solvePnP)
@@ -500,7 +489,9 @@ void pose_resolve(Armor &armor)
                           matrix_parameter.D,
                           armor.reprojection_points);
 
-        // 对原始四角点和重投影四角点进行误差记录与分析
+        // 如果重投影得到的角点正常，则进行误差分析
+        // 包括 1.所有装甲板四角点欧氏距离平均值的误差分析与可疑设置
+        //      2.正对装甲板深度的误差分析与可疑设置
         if (4 == armor.vertices.size() && 4 == armor.reprojection_points.size()) // 不满足就不做分析，保持-1异常
         {
             // 计算重投影四角点的中心
@@ -520,10 +511,26 @@ void pose_resolve(Armor &armor)
             }
             armor.reprojection_error_px = armor_vertices_error_sum / armor.vertices.size();
 
+            // 正对装甲板的筛选标志设置
+            // 只计入正对装甲板的数据，非正对装甲板的数据都记作-1便于过滤
+            // 此处采取的“正对”指的是其装甲板中心位于视频中心+-1像素范围内（基于视频中的装甲板正对相机时大致位于中央，可能不准确）
+            if (armor.center.x >= ::image_width / 2 - 1 && armor.center.x >= ::image_width / 2 + 1) 
+                armor.Z_rough = matrix_parameter.fx * armor_parameter.armor_object_width / armor_parameter.armor_image_width;
+
             // 计算误差是否可疑
-            if (armor.reprojection_error_px > armor_parameter.armor_reprojection_error_tv_px)
+            // 对所有装甲板检查四角点欧氏距离平均误差是否过大
+            if (armor.reprojection_error_px > armor_parameter.armor_reprojection_error_tv_px) // 误差过大
             {
-                armor.is_suspicious = true;
+                armor.is_suspicious = true; // 可疑
+            }
+            // 对正对装甲板检查
+            if (armor.Z_rough != -1)
+            {
+                if (armor.tz_m < armor_parameter.armor_tz_ltv_m  // 深度过小
+                    || armor.tz_m > armor_parameter.armor_tz_utv_m) // 深度过大
+                {
+                    armor.is_suspicious = true; // 可疑
+                }
             }
         }
 

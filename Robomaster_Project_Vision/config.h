@@ -21,13 +21,15 @@ struct lightPair_config
 
 // 装甲板的参数配置
 struct armor_config
-{
-    const double armor_object_width = 0.135; // 装甲板实体宽度 0.135m
-    const double armor_object_height = 0.056; // 装甲板实体高度 0.056m
-    double armor_image_width = 73; // 装甲板像宽度 73px，1280*1024图片，不写死
-    const double armor_image_height = 78; // 装甲板像高度 78px，1280*1024图片   
-    const double armor_removeDuplicates_tv = 30; // 装甲板去重阈值 30px
-    const double armor_reprojection_error_tv_px = 1.0; // 重投影与原始点的误差可疑阈值 1.0px
+{                   
+    const double armor_object_width = 0.135; // 装甲板实体宽度 m
+    const double armor_object_height = 0.056; // 装甲板实体高度 m
+    const double armor_image_width = 88.81490922; // 程序计算得，装甲板像宽度 px，1280*1024图片
+    const double armor_image_height = 78; // 绘图工具粗略测量，装甲板像高度 px，1280*1024图片   
+    const double armor_removeDuplicates_tv = 30; // 装甲板去重阈值 px
+    const double armor_reprojection_error_tv_px = 1.0; // 所有装甲板重投影与原始点的误差可疑阈值 px （上限）
+    const double armor_tz_ltv_m = 2.5209; // 正对装甲板中心解算深度的正常下限 m
+    const double armor_tz_utv_m = 2.8579; // 正对装甲板中心解算深度的正常上限 m
 
     // 世界坐标系（以装甲板中心点为原点）的装甲板四角点坐标
     std::vector<cv::Point3d> armor_object_vertices = 

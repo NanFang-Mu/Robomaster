@@ -50,8 +50,8 @@ void folder_management(const std::string mode)
             file << "frame_id,time_s,detect_valid,candidate_id,pnp_valid,tx_m,ty_m,tz_m,distance_m,rx_rad,ry_rad,rz_rad,reprojection_error_px,is_suspicious\n";
         }
         else // 距离分析模式的表头
-        {                                                                                                                                                           // DEBUG 记录临时装甲板成像宽度
-            file << "frame_id,time_s,detect_valid,candidate_id,pnp_valid,tx_m,ty_m,tz_m,Z_rough,distance_m,rx_rad,ry_rad,rz_rad,reprojection_error_px,is_suspicious,armor_image_width\n";
+        {                                                                                                                                                           
+            file << "frame_id,time_s,detect_valid,candidate_id,pnp_valid,tx_m,ty_m,tz_m,Z_rough,distance_m,rx_rad,ry_rad,rz_rad,reprojection_error_px,is_suspicious\n";
         }
         
         file.close();
@@ -205,7 +205,7 @@ void image_command_set(int argc, char **argv, std::string& read_path, std::strin
     }
 }
 
-// 视频标注
+// 视频标注与数据写入 csv
 void video_mark(cv::VideoCapture& cap, const std::string mode)
 {   
     // 获取视频文件的配置    
@@ -359,12 +359,11 @@ void video_mark(cv::VideoCapture& cap, const std::string mode)
                                  << armor.ry_rad << ","
                                  << armor.rz_rad << ","
                                  << armor.reprojection_error_px << ","
-                                 << armor.is_suspicious << ","
-                                 << armor.armor_image_width << "\n"; // DEBUG 写入装甲板成像宽度
+                                 << armor.is_suspicious << "\n";
                         }
                         else // 位姿解算失败时，位姿数据留空
                         {
-                            file << ",,,,,,,,,,\n"; // 距离分析模式下多一个留空 // DEBUG 再多一个留空
+                            file << ",,,,,,,,,,,\n"; // 距离分析模式下多一个留空
                         }
                     }
                 }
